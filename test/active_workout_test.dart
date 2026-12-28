@@ -1,26 +1,14 @@
-import 'package:calis/data/app_repository.dart';
-import 'package:calis/models/workout.dart';
-import 'package:calis/screens/workouts/active_workout_screen.dart';
-import 'package:calis/state/app_controller.dart';
-import 'package:calis/theme/app_theme.dart';
-import 'package:calis/utils/feedback.dart';
+import 'package:calis/core/config/app_dependencies.dart';
+import 'package:calis/core/config/app_theme.dart';
+import 'package:calis/core/services/app_feedback_service.dart';
+import 'package:calis/core/services/in_memory_storage_service.dart';
+import 'package:calis/src/exercise_library/presentation/bloc/exercise_library_bloc.dart';
+import 'package:calis/src/progress/presentation/bloc/progress_bloc.dart';
+import 'package:calis/src/workouts/domain/entities/workout.dart';
+import 'package:calis/src/workouts/presentation/widgets/pages/active_workout_screen.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:provider/provider.dart';
-
-class _MemoryRepository extends AppRepository {
-  _MemoryRepository() : super('memory');
-
-  AppData _data = AppData.empty();
-
-  @override
-  Future<AppData> load() async => _data;
-
-  @override
-  Future<void> save(AppData data) async {
-    _data = data;
-  }
-}
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 30; i++) {
@@ -35,8 +23,10 @@ void main() {
   testWidgets('zero-rest sets advance and a timed set finishes the session', (
     WidgetTester tester,
   ) async {
-    final controller = AppController(_MemoryRepository());
-    await controller.init();
+    final dependencies = await AppDependencies.create(
+      storage: InMemoryStorageService(),
+    );
+    addTearDown(dependencies.dispose);
 
     final workout = Workout(
       id: 'quick-test',
@@ -68,8 +58,13 @@ void main() {
     );
 
     await tester.pumpWidget(
-      ChangeNotifierProvider<AppController>.value(
-        value: controller,
+      MultiBlocProvider(
+        providers: [
+          BlocProvider<ProgressBloc>.value(value: dependencies.progressBloc),
+          BlocProvider<ExerciseLibraryBloc>.value(
+            value: dependencies.exerciseLibraryBloc,
+          ),
+        ],
         child: MaterialApp(
           theme: buildAppTheme(),
           home: ActiveWorkoutScreen(workout: workout),
@@ -109,13 +104,14 @@ void main() {
     await tester.pump(const Duration(milliseconds: 250));
     await _settle(tester);
 
+    final sessions = dependencies.progressBloc.state.sessions;
     expect(find.text('Session complete.'), findsOneWidget);
     expect(find.text('Saved to your progress'), findsOneWidget);
-    expect(controller.sessions, hasLength(1));
-    expect(controller.sessions.first.workoutTitle, 'Quick Test');
-    expect(controller.sessions.first.completedSets, 3);
-    expect(controller.sessions.first.totalSets, 3);
-    expect(controller.sessions.first.isComplete, isTrue);
+    expect(sessions, hasLength(1));
+    expect(sessions.first.workoutTitle, 'Quick Test');
+    expect(sessions.first.completedSets, 3);
+    expect(sessions.first.totalSets, 3);
+    expect(sessions.first.isComplete, isTrue);
 
     await tester.tap(find.text('Done'));
     await _settle(tester);

@@ -1,7 +1,7 @@
-import 'package:calis/data/ready_workouts.dart';
-import 'package:calis/models/workout.dart';
-import 'package:calis/models/workout_session.dart';
-import 'package:calis/utils/progress_math.dart';
+import 'package:calis/core/helpers/progress_math.dart';
+import 'package:calis/src/progress/domain/entities/progress.dart';
+import 'package:calis/src/workouts/data/data_source/ready_workouts_data.dart';
+import 'package:calis/src/workouts/domain/entities/workout.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 WorkoutSession _session({

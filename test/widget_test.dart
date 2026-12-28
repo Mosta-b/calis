@@ -1,23 +1,8 @@
-import 'package:calis/app.dart';
-import 'package:calis/data/app_repository.dart';
-import 'package:calis/state/app_controller.dart';
+import 'package:calis/core/config/app.dart';
+import 'package:calis/core/config/app_dependencies.dart';
+import 'package:calis/core/services/in_memory_storage_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-
-/// No real file I/O inside a widget test: FakeAsync cannot finish disk writes.
-class _MemoryRepository extends AppRepository {
-  _MemoryRepository() : super('memory');
-
-  AppData _data = AppData.empty();
-
-  @override
-  Future<AppData> load() async => _data;
-
-  @override
-  Future<void> save(AppData data) async {
-    _data = data;
-  }
-}
 
 Future<void> _settle(WidgetTester tester) async {
   // Pump fixed frames instead of pumpAndSettle: a blinking text cursor or a
@@ -31,10 +16,12 @@ void main() {
   testWidgets('tabs open and a body check-in can be logged and charted', (
     WidgetTester tester,
   ) async {
-    final controller = AppController(_MemoryRepository());
-    await controller.init();
+    final dependencies = await AppDependencies.create(
+      storage: InMemoryStorageService(),
+    );
+    addTearDown(dependencies.dispose);
 
-    await tester.pumpWidget(CalisApp(controller: controller));
+    await tester.pumpWidget(CalisApp(dependencies: dependencies));
     await _settle(tester);
 
     // Today tab. Scroll down to the next-session card and start button.
@@ -97,9 +84,10 @@ void main() {
     expect(find.text("Update today's check-in"), findsOneWidget);
     expect(find.text('78.4'), findsWidgets);
     expect(find.text('18.2'), findsWidgets);
-    expect(controller.bodyMetrics, hasLength(1));
-    expect(controller.bodyMetrics.first.weightKg, 78.4);
-    expect(controller.bodyMetrics.first.bodyFatPercent, 18.2);
+    final metrics = dependencies.bodyTrackerBloc.state.metrics;
+    expect(metrics, hasLength(1));
+    expect(metrics.first.weightKg, 78.4);
+    expect(metrics.first.bodyFatPercent, 18.2);
 
     // Scroll down to the calendar and the saved history row.
     await tester.scrollUntilVisible(

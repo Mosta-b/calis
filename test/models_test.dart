@@ -1,16 +1,25 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:calis/data/exercise_library.dart';
-import 'package:calis/data/ready_workouts.dart';
-import 'package:calis/models/app_settings.dart';
-import 'package:calis/models/body_metric.dart';
-import 'package:calis/models/workout.dart';
-import 'package:calis/models/workout_session.dart';
-import 'package:calis/utils/formatters.dart';
+import 'package:calis/core/helpers/formatters.dart';
+import 'package:calis/src/body_tracker/data/model/body_tracker_model.dart';
+import 'package:calis/src/body_tracker/domain/entities/body_tracker.dart';
+import 'package:calis/src/exercise_library/data/data_source/exercise_library_data_source.dart';
+import 'package:calis/src/exercise_library/data/repositories/exercise_library_repository_implementation.dart';
+import 'package:calis/src/exercise_library/domain/entities/exercise_library.dart';
+import 'package:calis/src/progress/data/model/progress_model.dart';
+import 'package:calis/src/progress/domain/entities/progress.dart';
+import 'package:calis/src/settings/data/model/settings_model.dart';
+import 'package:calis/src/workouts/data/data_source/ready_workouts_data.dart';
+import 'package:calis/src/workouts/data/model/workout_model.dart';
+import 'package:calis/src/workouts/domain/entities/workout.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  final exerciseLibrary = ExerciseLibraryRepositoryImplementation(
+    ExerciseLibraryDataSource(),
+  );
+
   test('every ready plan has a unique bundled picture and video', () {
     expect(kReadyWorkouts.length, 6);
     expect(
@@ -58,7 +67,7 @@ void main() {
       );
       expect(ids.add(workout.id), isTrue);
       for (final exercise in workout.exercises) {
-        final guide = ExerciseLibrary.guideFor(exercise);
+        final guide = exerciseLibrary.guideFor(exercise);
         expect(
           guide,
           isNotNull,
@@ -78,10 +87,11 @@ void main() {
   });
 
   test('exercise library gives every move muscles and real media', () {
-    expect(ExerciseLibrary.all.length, 40);
+    final catalog = exerciseLibrary.getCatalog();
+    expect(catalog.guides.length, 40);
     final ids = <String>{};
     final videos = <String>{};
-    for (final guide in ExerciseLibrary.all) {
+    for (final guide in catalog.guides) {
       expect(ids.add(guide.id), isTrue, reason: 'duplicate ${guide.id}');
       expect(
         videos.add(guide.videoId),
@@ -100,7 +110,7 @@ void main() {
     }
 
     for (final filter in kMuscleFilters) {
-      final results = ExerciseLibrary.search(filterId: filter.id);
+      final results = exerciseLibrary.search(filterId: filter.id);
       expect(results, isNotEmpty, reason: 'empty filter ${filter.id}');
       if (filter.id != 'all') {
         for (final guide in results) {
@@ -110,17 +120,17 @@ void main() {
     }
 
     expect(
-      ExerciseLibrary.search(query: 'pull up').map((guide) => guide.id),
+      exerciseLibrary.search(query: 'pull up').map((guide) => guide.id),
       contains('pull-up'),
     );
     expect(
-      ExerciseLibrary.search(query: 'inverted row').map((guide) => guide.id),
+      exerciseLibrary.search(query: 'inverted row').map((guide) => guide.id),
       contains('australian-row'),
     );
-    expect(ExerciseLibrary.search(query: 'abcxyz'), isEmpty);
-    expect(ExerciseLibrary.byName('Hollow Body Hold')?.id, 'hollow-hold');
+    expect(exerciseLibrary.search(query: 'abcxyz'), isEmpty);
+    expect(exerciseLibrary.byName('Hollow Body Hold')?.id, 'hollow-hold');
     expect(
-      ExerciseLibrary.guideFor(
+      exerciseLibrary.guideFor(
         const Exercise(
           id: 'legacy',
           name: 'L-Sit',
@@ -168,9 +178,10 @@ void main() {
       ],
     );
 
-    final restored = Workout.fromJson(
-      jsonDecode(jsonEncode(workout.toJson())) as Map<String, dynamic>,
-    );
+    final restored = WorkoutModel.fromJson(
+      jsonDecode(jsonEncode(WorkoutModel.fromEntity(workout).toJson()))
+          as Map<String, dynamic>,
+    ).toEntity();
     expect(restored.id, workout.id);
     expect(restored.title, workout.title);
     expect(restored.level, WorkoutLevel.advanced);
@@ -199,8 +210,9 @@ void main() {
     expect(metric.isOn(DateTime(2026, 12, 27, 1)), isTrue);
     expect(metric.isOn(DateTime(2026, 12, 28)), isFalse);
 
-    final restored = BodyMetric.fromJson(
-      jsonDecode(jsonEncode(metric.toJson())) as Map<String, dynamic>,
+    final restored = BodyTrackerModel.fromJson(
+      jsonDecode(jsonEncode(BodyTrackerModel.fromEntity(metric).toJson()))
+          as Map<String, dynamic>,
     );
     expect(restored.id, 'm1');
     expect(restored.date, DateTime(2026, 12, 27));
@@ -214,16 +226,17 @@ void main() {
     );
     expect(weightOnly.hasWeight, isTrue);
     expect(weightOnly.hasFat, isFalse);
-    final restoredEmpty = BodyMetric.fromJson(
-      jsonDecode(jsonEncode(weightOnly.toJson())),
+    final restoredEmpty = BodyTrackerModel.fromJson(
+      jsonDecode(jsonEncode(BodyTrackerModel.fromEntity(weightOnly).toJson()))
+          as Map<String, dynamic>,
     );
     expect(restoredEmpty.bodyFatPercent, isNull);
     expect(restoredEmpty.weightKg, 79);
   });
 
   test('settings JSON clamps unsafe values and keeps defaults', () {
-    expect(AppSettings.fromJson(const {}).weeklyGoal, 4);
-    final parsed = AppSettings.fromJson(const {
+    expect(SettingsModel.fromJson(const {}).weeklyGoal, 4);
+    final parsed = SettingsModel.fromJson(const {
       'weeklyGoal': 99,
       'timerWork': 1,
       'timerRest': -5,
@@ -246,9 +259,10 @@ void main() {
       completedSets: 8,
       totalSets: 15,
     );
-    final restored = WorkoutSession.fromJson(
-      jsonDecode(jsonEncode(session.toJson())) as Map<String, dynamic>,
-    );
+    final restored = ProgressModel.fromJson(
+      jsonDecode(jsonEncode(ProgressModel.fromEntity(session).toJson()))
+          as Map<String, dynamic>,
+    ).toEntity();
     expect(restored.id, session.id);
     expect(restored.completedAt, session.completedAt);
     expect(restored.completedSets, 8);

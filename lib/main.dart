@@ -1,20 +1,21 @@
+import 'package:calis/core/config/app.dart';
+import 'package:calis/core/config/app_dependencies.dart';
+import 'package:calis/core/config/app_theme.dart';
+import 'package:calis/core/constant/app_constants.dart';
+import 'package:calis/core/services/app_storage_service.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
-import 'app.dart';
-import 'data/app_repository.dart';
-import 'state/app_controller.dart';
-import 'theme/app_theme.dart';
-
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   final documents = await getApplicationDocumentsDirectory();
-  final repository = AppRepository(p.join(documents.path, 'calis'));
-  final controller = AppController(repository);
-  await controller.init();
+  final storage = AppStorageService(
+    p.join(documents.path, AppConstants.dataFolderName),
+  );
+  final dependencies = await AppDependencies.create(storage: storage);
 
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   SystemChrome.setSystemUIOverlayStyle(
@@ -27,5 +28,5 @@ Future<void> main() async {
     ),
   );
 
-  runApp(CalisApp(controller: controller));
+  runApp(CalisApp(dependencies: dependencies));
 }

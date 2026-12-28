@@ -1,26 +1,15 @@
-import 'package:calis/app.dart';
-import 'package:calis/data/app_repository.dart';
-import 'package:calis/data/exercise_library.dart';
-import 'package:calis/screens/workouts/exercise_library_screen.dart';
-import 'package:calis/state/app_controller.dart';
-import 'package:calis/theme/app_theme.dart';
+import 'package:calis/core/config/app.dart';
+import 'package:calis/core/config/app_dependencies.dart';
+import 'package:calis/core/config/app_theme.dart';
+import 'package:calis/core/services/in_memory_storage_service.dart';
+import 'package:calis/src/exercise_library/domain/entities/exercise_library.dart';
+import 'package:calis/src/exercise_library/exercise_library_initializer.dart';
+import 'package:calis/src/exercise_library/presentation/bloc/exercise_library_bloc.dart';
+import 'package:calis/src/exercise_library/presentation/bloc/exercise_library_event.dart';
+import 'package:calis/src/exercise_library/presentation/widgets/pages/exercise_library_screen.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-
-/// No real file I/O inside a widget test: FakeAsync cannot finish disk writes.
-class _MemoryRepository extends AppRepository {
-  _MemoryRepository() : super('memory');
-
-  AppData _data = AppData.empty();
-
-  @override
-  Future<AppData> load() async => _data;
-
-  @override
-  Future<void> save(AppData data) async {
-    _data = data;
-  }
-}
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 30; i++) {
@@ -32,22 +21,29 @@ void main() {
   testWidgets('library searches, filters by muscle, and returns a choice', (
     WidgetTester tester,
   ) async {
+    final bloc = ExerciseLibraryInitializer().createBloc()
+      ..add(const ExerciseLibraryRequested());
+    addTearDown(bloc.close);
+
     ExerciseGuide? picked;
     await tester.pumpWidget(
-      MaterialApp(
-        theme: buildAppTheme(),
-        home: Builder(
-          builder: (context) => Scaffold(
-            body: Center(
-              child: FilledButton(
-                onPressed: () async {
-                  picked = await Navigator.of(context).push<ExerciseGuide>(
-                    MaterialPageRoute<ExerciseGuide>(
-                      builder: (_) => const ExerciseLibraryScreen(),
-                    ),
-                  );
-                },
-                child: const Text('Open library'),
+      BlocProvider<ExerciseLibraryBloc>.value(
+        value: bloc,
+        child: MaterialApp(
+          theme: buildAppTheme(),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: FilledButton(
+                  onPressed: () async {
+                    picked = await Navigator.of(context).push<ExerciseGuide>(
+                      MaterialPageRoute<ExerciseGuide>(
+                        builder: (_) => const ExerciseLibraryScreen(),
+                      ),
+                    );
+                  },
+                  child: const Text('Open library'),
+                ),
               ),
             ),
           ),
@@ -86,10 +82,12 @@ void main() {
   testWidgets(
     'custom workout adds a library move and saves without own media',
     (WidgetTester tester) async {
-      final controller = AppController(_MemoryRepository());
-      await controller.init();
+      final dependencies = await AppDependencies.create(
+        storage: InMemoryStorageService(),
+      );
+      addTearDown(dependencies.dispose);
 
-      await tester.pumpWidget(CalisApp(controller: controller));
+      await tester.pumpWidget(CalisApp(dependencies: dependencies));
       await _settle(tester);
 
       await tester.tap(find.text('Workouts'));
@@ -139,8 +137,11 @@ void main() {
       await tester.tap(find.text('Save to My plans'));
       await _settle(tester);
 
-      expect(controller.customWorkouts, hasLength(1));
-      final saved = controller.customWorkouts.single;
+      final customWorkouts = dependencies.workoutsBloc.state.workouts
+          .where((w) => w.isCustom)
+          .toList();
+      expect(customWorkouts, hasLength(1));
+      final saved = customWorkouts.single;
       expect(saved.title, 'Quick Push');
       expect(saved.exercises, hasLength(1));
       expect(saved.exercises.single.libraryId, 'push-up');
