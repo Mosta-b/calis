@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:calis/core/config/app_theme.dart';
+import 'package:calis/src/exercise_library/presentation/widgets/pages/exercise_library_screen.dart';
 import 'package:calis/src/home/presentation/widgets/pages/home_screen.dart';
 import 'package:calis/src/progress/presentation/widgets/pages/progress_screen.dart';
 import 'package:calis/src/timer/presentation/widgets/pages/timer_screen.dart';
@@ -51,6 +52,7 @@ class _RootShellState extends State<RootShell> {
           children: const [
             HomeScreen(),
             WorkoutsScreen(),
+            ExerciseLibraryScreen(browse: true),
             TimerScreen(),
             ProgressScreen(),
           ],
@@ -80,6 +82,11 @@ class _CalisBottomBar extends StatelessWidget {
       label: 'Workouts',
       icon: Icons.fitness_center_outlined,
       activeIcon: Icons.fitness_center_rounded,
+    ),
+    _NavDestination(
+      label: 'Library',
+      icon: Icons.menu_book_outlined,
+      activeIcon: Icons.menu_book_rounded,
     ),
     _NavDestination(
       label: 'Timer',

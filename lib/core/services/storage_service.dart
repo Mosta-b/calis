@@ -1,6 +1,12 @@
-/// Low-level private storage used by the feature data sources.
+/// Storage key constants used by the exercise library custom-guide layer.
+class CustomExerciseKeys {
+  CustomExerciseKeys._();
+
+  static const String customExercises = 'customExercises';
+}
+
+/// App storage for JSON data and private media files.
 abstract class StorageService {
-  /// Emits the keys that changed after each write.
   Stream<Set<String>> get changes;
 
   Future<void> init();
@@ -9,14 +15,19 @@ abstract class StorageService {
 
   Future<void> write(String key, Object? value);
 
-  /// Turn a path saved in JSON ("media/abc.mp4") into an absolute path.
   String resolveMediaPath(String relativePath);
 
-  /// Copy a picked image or video into private storage and return its relative
-  /// path so the file keeps working if the gallery file is deleted.
   Future<String> importMedia(String sourcePath, {required bool isVideo});
 
   Future<void> deleteMedia(String relativePath);
 
   Future<void> dispose();
+}
+
+class StorageServiceWrapper {
+  StorageServiceWrapper(this._service);
+
+  final StorageService _service;
+
+  StorageService get storage => _service;
 }

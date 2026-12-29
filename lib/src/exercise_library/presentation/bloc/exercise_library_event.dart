@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+import '../../domain/entities/custom_exercise_guide.dart';
+
 /// Events for the exercise library picker.
 sealed class ExerciseLibraryEvent extends Equatable {
   const ExerciseLibraryEvent();
@@ -31,4 +33,24 @@ class ExerciseLibraryFilterChanged extends ExerciseLibraryEvent {
 
   @override
   List<Object?> get props => [filterId];
+}
+
+/// Adds a new custom move to the library.
+class ExerciseLibraryCustomGuideAdded extends ExerciseLibraryEvent {
+  const ExerciseLibraryCustomGuideAdded(this.guide);
+
+  final CustomExerciseGuide guide;
+
+  @override
+  List<Object?> get props => [guide];
+}
+
+/// Removes a custom move that the user created.
+class ExerciseLibraryCustomGuideRemoved extends ExerciseLibraryEvent {
+  const ExerciseLibraryCustomGuideRemoved(this.guideId);
+
+  final String guideId;
+
+  @override
+  List<Object?> get props => [guideId];
 }

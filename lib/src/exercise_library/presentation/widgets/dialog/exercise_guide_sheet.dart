@@ -13,6 +13,7 @@ Future<void> showExerciseGuideSheet(
   required Exercise exercise,
   required ExerciseGuide guide,
   bool autoPlay = false,
+  bool showPrescription = true,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -22,6 +23,7 @@ Future<void> showExerciseGuideSheet(
       exercise: exercise,
       guide: guide,
       autoPlay: autoPlay,
+      showPrescription: showPrescription,
     ),
   );
 }
@@ -32,11 +34,16 @@ class ExerciseGuideSheet extends StatelessWidget {
     required this.exercise,
     required this.guide,
     this.autoPlay = false,
+    this.showPrescription = true,
   });
 
   final Exercise exercise;
   final ExerciseGuide guide;
   final bool autoPlay;
+
+  /// False when the sheet is opened from the library, where there is no set
+  /// and rep plan for the move.
+  final bool showPrescription;
 
   @override
   Widget build(BuildContext context) {
@@ -75,11 +82,12 @@ class ExerciseGuideSheet extends StatelessWidget {
                             icon: Icons.fitness_center_rounded,
                             label: guide.equipment,
                           ),
-                          _MetaPill(
-                            icon: Icons.repeat_rounded,
-                            label:
-                                '${exercise.prescription} · ${exercise.restLabel}',
-                          ),
+                          if (showPrescription)
+                            _MetaPill(
+                              icon: Icons.repeat_rounded,
+                              label:
+                                  '${exercise.prescription} · ${exercise.restLabel}',
+                            ),
                         ],
                       ),
                     ],
@@ -94,29 +102,33 @@ class ExerciseGuideSheet extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 14),
-            ExerciseTutorialPlayer(
-              key: ValueKey('tutorial-${guide.id}'),
-              guide: guide,
-              autoPlay: autoPlay,
-            ),
-            const SizedBox(height: 8),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(
-                  Icons.wifi_rounded,
-                  size: 14,
-                  color: AppColors.muted,
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    'Plays inside Calis and needs internet. Video: ${guide.videoTitle} · ${guide.videoAuthor}.',
-                    style: textTheme.bodySmall?.copyWith(fontSize: 11.5),
+            if (guide.videoId.isEmpty)
+              _NoVideoPanel(isCustom: guide.isCustom)
+            else ...[
+              ExerciseTutorialPlayer(
+                key: ValueKey('tutorial-${guide.id}'),
+                guide: guide,
+                autoPlay: autoPlay,
+              ),
+              const SizedBox(height: 8),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(
+                    Icons.wifi_rounded,
+                    size: 14,
+                    color: AppColors.muted,
                   ),
-                ),
-              ],
-            ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Plays inside Calis and needs internet. Video: ${guide.videoTitle} · ${guide.videoAuthor}.',
+                      style: textTheme.bodySmall?.copyWith(fontSize: 11.5),
+                    ),
+                  ),
+                ],
+              ),
+            ],
             const SizedBox(height: 22),
             Text(
               'MUSCLES WORKED',
@@ -170,6 +182,47 @@ class ExerciseGuideSheet extends StatelessWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _NoVideoPanel extends StatelessWidget {
+  const _NoVideoPanel({required this.isCustom});
+
+  final bool isCustom;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 22),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceHigh,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.stroke),
+      ),
+      child: Column(
+        children: [
+          const Icon(
+            Icons.ondemand_video_rounded,
+            size: 34,
+            color: AppColors.orange,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'No tutorial video yet',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            isCustom
+                ? 'This is your own move. To add a video, create it again with a YouTube link.'
+                : 'This move has no tutorial video.',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
       ),
     );
   }

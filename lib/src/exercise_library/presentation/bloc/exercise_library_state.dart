@@ -22,6 +22,9 @@ class ExerciseLibraryState extends Equatable {
   final String filterId;
   final String? errorMessage;
 
+  /// All loaded guides, including custom ones.
+  List<ExerciseGuide> get allGuides => guides;
+
   ExerciseLibraryState copyWith({
     LoadStatus? status,
     List<ExerciseGuide>? guides,

@@ -91,6 +91,7 @@ class Workout {
     this.videoAsset,
     this.videoFile,
     required this.createdAt,
+    this.lastAccessedAt,
   });
 
   final String id;
@@ -113,6 +114,7 @@ class Workout {
   final String? videoFile;
 
   final DateTime createdAt;
+  final DateTime? lastAccessedAt;
 
   bool get hasCover => coverAsset != null || coverFile != null;
   bool get hasVideo => videoAsset != null || videoFile != null;
@@ -139,6 +141,7 @@ class Workout {
     String? videoAsset,
     String? videoFile,
     DateTime? createdAt,
+    DateTime? lastAccessedAt,
   }) {
     return Workout(
       id: id ?? this.id,
@@ -152,6 +155,7 @@ class Workout {
       videoAsset: videoAsset ?? this.videoAsset,
       videoFile: videoFile ?? this.videoFile,
       createdAt: createdAt ?? this.createdAt,
+      lastAccessedAt: lastAccessedAt ?? this.lastAccessedAt,
     );
   }
 }

@@ -34,12 +34,21 @@ class ExerciseThumbnail extends StatelessWidget {
         ),
       ),
       alignment: Alignment.center,
-      child: const Icon(
-        Icons.ondemand_video_rounded,
+      child: Icon(
+        guide.isCustom
+            ? Icons.fitness_center_rounded
+            : Icons.ondemand_video_rounded,
         color: AppColors.orange,
         size: 28,
       ),
     );
+
+    if (guide.videoId.isEmpty) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(borderRadius),
+        child: SizedBox(width: width, height: height, child: fallback),
+      );
+    }
 
     final media = Stack(
       fit: StackFit.expand,

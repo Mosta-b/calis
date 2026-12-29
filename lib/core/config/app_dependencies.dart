@@ -58,7 +58,7 @@ class AppDependencies {
     final workoutsInitializer = WorkoutsInitializer(storage: storage);
     final workoutsBloc = await workoutsInitializer.createBloc();
 
-    final libraryInitializer = ExerciseLibraryInitializer();
+    final libraryInitializer = ExerciseLibraryInitializer(storage: storage);
     final exerciseLibraryBloc = libraryInitializer.createBloc();
 
     final progressInitializer = ProgressInitializer(storage: storage);

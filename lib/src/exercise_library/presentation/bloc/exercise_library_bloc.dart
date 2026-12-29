@@ -1,7 +1,7 @@
 import 'package:calis/core/constant/load_status.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:equatable/equatable.dart';
 import 'package:calis/src/exercise_library/domain/entities/exercise_library.dart';
+import 'package:calis/src/exercise_library/domain/entities/custom_exercise_guide.dart';
 import 'package:calis/src/exercise_library/domain/use_cases/get_exercise_guide.dart';
 import 'package:calis/src/exercise_library/domain/use_cases/search_exercise_library.dart';
 import 'package:calis/src/workouts/domain/entities/workout.dart';
@@ -13,15 +13,22 @@ class ExerciseLibraryBloc
     extends Bloc<ExerciseLibraryEvent, ExerciseLibraryState> {
   final SearchExerciseLibraryUseCase searchLibrary;
   final GetExerciseGuideUseCase getGuide;
+  final Future<void> Function() loadCustomGuides;
+  final Future<void> Function(CustomExerciseGuide) addCustomGuide;
+  final Future<void> Function(String) deleteCustomGuide;
 
   ExerciseLibraryBloc({
     required this.searchLibrary,
     required this.getGuide,
+    required this.loadCustomGuides,
+    required this.addCustomGuide,
+    required this.deleteCustomGuide,
   }) : super(const ExerciseLibraryState(status: LoadStatus.loading)) {
-    on((event, emit) {
+    on((event, emit) async {
       if (event is ExerciseLibraryRequested) {
         emit(state.copyWith(status: LoadStatus.loading));
         try {
+          await loadCustomGuides();
           final guides = searchLibrary('', 'all');
           emit(
             ExerciseLibraryState(
@@ -63,6 +70,32 @@ class ExerciseLibraryBloc
               filterId: event.filterId,
               guides: results,
               results: results));
+        } catch (_) {
+          return;
+        }
+      }
+
+      if (event is ExerciseLibraryCustomGuideAdded) {
+        try {
+          await addCustomGuide(event.guide);
+          final refreshed = searchLibrary(state.query, state.filterId);
+          emit(state.copyWith(
+              status: LoadStatus.loaded,
+              guides: refreshed,
+              results: refreshed));
+        } catch (_) {
+          return;
+        }
+      }
+
+      if (event is ExerciseLibraryCustomGuideRemoved) {
+        try {
+          await deleteCustomGuide(event.guideId);
+          final refreshed = searchLibrary(state.query, state.filterId);
+          emit(state.copyWith(
+              status: LoadStatus.loaded,
+              guides: refreshed,
+              results: refreshed));
         } catch (_) {
           return;
         }

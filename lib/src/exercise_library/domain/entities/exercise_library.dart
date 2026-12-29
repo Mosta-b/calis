@@ -19,6 +19,7 @@ class ExerciseGuide {
     required this.videoAuthor,
     required this.videoSeconds,
     this.aliases = const [],
+    this.isCustom = false,
   });
 
   final String id;
@@ -38,7 +39,11 @@ class ExerciseGuide {
   /// Other names people use for this movement.
   final List<String> aliases;
 
-  String get thumbnailUrl => 'https://i.ytimg.com/vi/$videoId/hqdefault.jpg';
+  /// True for a move the user created. Custom moves can be deleted.
+  final bool isCustom;
+
+  String get thumbnailUrl =>
+      videoId.isEmpty ? '' : 'https://i.ytimg.com/vi/$videoId/hqdefault.jpg';
   String get watchUrl => 'https://www.youtube.com/watch?v=$videoId';
 
   String get defaultCue => cues.isEmpty ? '' : cues.first;

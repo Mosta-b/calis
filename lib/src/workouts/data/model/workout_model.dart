@@ -14,6 +14,7 @@ class WorkoutModel {
     this.videoAsset,
     this.videoFile,
     required this.createdAt,
+    this.lastAccessedAt,
   });
 
   final String id;
@@ -27,6 +28,7 @@ class WorkoutModel {
   final String? videoAsset;
   final String? videoFile;
   final DateTime createdAt;
+  final DateTime? lastAccessedAt;
 
   factory WorkoutModel.fromEntity(Workout workout) {
     return WorkoutModel(
@@ -41,6 +43,7 @@ class WorkoutModel {
       videoAsset: workout.videoAsset,
       videoFile: workout.videoFile,
       createdAt: workout.createdAt,
+      lastAccessedAt: workout.lastAccessedAt,
     );
   }
 
@@ -68,6 +71,10 @@ class WorkoutModel {
       createdAt: DateTime.fromMillisecondsSinceEpoch(
         (json['createdAt'] as num?)?.toInt() ?? 0,
       ),
+      lastAccessedAt: json.containsKey('lastAccessedAt')
+          ? DateTime.fromMillisecondsSinceEpoch(
+              (json['lastAccessedAt'] as num?)?.toInt() ?? 0)
+          : null,
     );
   }
 
@@ -84,22 +91,27 @@ class WorkoutModel {
       videoAsset: videoAsset,
       videoFile: videoFile,
       createdAt: createdAt,
+      lastAccessedAt: lastAccessedAt,
     );
   }
 
-  Map<String, dynamic> toJson() => {
-    'id': id,
-    'title': title,
-    'summary': summary,
-    'level': level.name,
-    'exercises': exercises.map(_exerciseToJson).toList(),
-    'isCustom': isCustom,
-    'coverAsset': coverAsset,
-    'coverFile': coverFile,
-    'videoAsset': videoAsset,
-    'videoFile': videoFile,
-    'createdAt': createdAt.millisecondsSinceEpoch,
-  };
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'title': title,
+      'summary': summary,
+      'level': level.name,
+      'exercises': exercises.map(_exerciseToJson).toList(),
+      'isCustom': isCustom,
+      'coverAsset': coverAsset,
+      'coverFile': coverFile,
+      'videoAsset': videoAsset,
+      'videoFile': videoFile,
+      'createdAt': createdAt.millisecondsSinceEpoch,
+      'lastAccessedAt': lastAccessedAt?.millisecondsSinceEpoch,
+    };
+  }
+
 }
 
 Exercise _exerciseFromJson(Map<String, dynamic> json) {

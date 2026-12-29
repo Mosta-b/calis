@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:calis/core/helpers/formatters.dart';
 import 'package:calis/src/body_tracker/data/model/body_tracker_model.dart';
 import 'package:calis/src/body_tracker/domain/entities/body_tracker.dart';
-import 'package:calis/src/exercise_library/data/data_source/exercise_library_data_source.dart';
 import 'package:calis/src/exercise_library/data/repositories/exercise_library_repository_implementation.dart';
 import 'package:calis/src/exercise_library/domain/entities/exercise_library.dart';
 import 'package:calis/src/progress/data/model/progress_model.dart';
@@ -16,9 +15,7 @@ import 'package:calis/src/workouts/domain/entities/workout.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  final exerciseLibrary = ExerciseLibraryRepositoryImplementation(
-    ExerciseLibraryDataSource(),
-  );
+  final exerciseLibrary = ExerciseLibraryRepositoryImplementation();
 
   test('every ready plan has a unique bundled picture and video', () {
     expect(kReadyWorkouts.length, 6);

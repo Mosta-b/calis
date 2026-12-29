@@ -82,8 +82,9 @@ void main() {
   testWidgets(
     'custom workout adds a library move and saves without own media',
     (WidgetTester tester) async {
+      final storage = InMemoryStorageService();
       final dependencies = await AppDependencies.create(
-        storage: InMemoryStorageService(),
+        storage: storage,
       );
       addTearDown(dependencies.dispose);
 
