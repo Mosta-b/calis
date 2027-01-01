@@ -8,12 +8,10 @@ import '../model/home_model.dart';
 /// features. Today does not keep data of its own.
 class HomeDataSource {
   const HomeDataSource({
-    required WorkoutRepository workouts,
-    required ProgressRepository progress,
-    required SettingsRepository settings,
-  }) : _workouts = workouts,
-       _progress = progress,
-       _settings = settings;
+    required this._workouts,
+    required this._progress,
+    required this._settings,
+  });
 
   final WorkoutRepository _workouts;
   final ProgressRepository _progress;
